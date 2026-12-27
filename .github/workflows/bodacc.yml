@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  collecte:
+  collecte_analyse:
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
@@ -20,19 +20,28 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Verifier le programme
-        run: python -m py_compile recuperer_historique.py
+      - name: Verifier les programmes
+        run: |
+          python -m py_compile recuperer_historique.py
+          python -m py_compile analyse_bodacc_option_b.py
 
-      - name: Recuperer historique depuis 2025
+      - name: Recuperer les annonces depuis 2025
         run: |
           python recuperer_historique.py \
             --debut 2025-01-01 \
             --fin 2026-12-27
 
-      - name: Conserver les donnees
+      - name: Analyser les annonces
+        run: |
+          python analyse_bodacc_option_b.py \
+            annonces_historique.json \
+            --sortie resultats_bodacc
+
+      - name: Conserver les resultats
         uses: actions/upload-artifact@v4
         with:
-          name: bodacc-historique-paca
-          path: annonces_historique.json
+          name: observatoire-bodacc-paca-resultats
+          path: |
+            resultats_bodacc/
           if-no-files-found: error
           retention-days: 30
