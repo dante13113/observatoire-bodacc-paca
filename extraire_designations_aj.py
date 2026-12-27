@@ -1,6 +1,7 @@
 """Extraction exploratoire, sans liste nominative, des AJ cites dans les annonces BODACC.
 Usage: python extraire_designations_aj.py annonces_historique.json
 Produit designations_candidates.csv et noms_a_normaliser.csv.
+Les missions explicites d administration provisoire de copropriete sont exclues.
 ATTENTION: les candidats ne sont PAS des designations juridiquement validees.
 """
 import csv,json,re,sys,unicodedata,collections
@@ -14,6 +15,20 @@ START=re.compile(r'\b(?:d[eé]sign(?:ant|e|é|ée|ation)?|nomm(?:ant|e|é|ée)|a
 CUT=re.compile(r'\s*(?:[.;]|\s+et\s+(?:d[eé]signant|nommant|fixant|pronon[cç]ant)|\s+(?:les\s+cr[eé]ances|date\s+de\s+cessation|avec\s+mission\s+de))',re.I)
 STRUCT=re.compile(r'\b(?:SELARL|SELAS|SCP|SCP\s+AJ|SAS|SELAFA|S.E.L.A.R.L.|S.E.L.A.S.|AJILINK|ANASTA|AJASSOCI[EÉ]S|HORIZON\s+AJ)\b',re.I)
 ME=re.compile(r'\b(?:Me|Ma[iî]tre)\s+([A-ZÀ-Ÿ][\wÀ-ÿ’\'-]+(?:\s+[A-ZÀ-Ÿ][\wÀ-ÿ’\'-]+){0,3})')
+# Exclusion au niveau de la mission, et non sur la simple presence du mot copropriete.
+COPRO_MISSION=re.compile(r'\b(?:administrat(?:eur|rice)\s+provisoire|syndic\s+provisoire|mandataire\s+ad\s+hoc)\b',re.I)
+COPRO_CONTEXT=re.compile(r'\b(?:copropri[eé]t[eé]|syndicat\s+des\s+copropri[eé]taires|immeuble\s+en\s+copropri[eé]t[eé])\b',re.I)
+AJ_CONTEXT=re.compile(r'\b(?:administrateur(?:s)?\s+judiciaire(?:s)?|sauvegarde|redressement\s+judiciaire|liquidation\s+judiciaire)\b',re.I)
+
+def est_mission_copropriete(texte, nature):
+    """Exclut les missions de copropriete explicites; conserve les cas ambigus."""
+    contexte=f'{nature or ""} {texte or ""}'
+    if not COPRO_CONTEXT.search(contexte):
+        return False
+    if COPRO_MISSION.search(contexte) and not re.search(r'\b(?:ouverture\s+d.un\s+redressement|ouverture\s+d.une\s+sauvegarde|jugement\s+de\s+liquidation)\b',contexte,re.I):
+        return True
+    return False
+
 STOP=re.compile(r'\b(?:liquidateur|mandataire\s+judiciaire|commissaire\s+[àa]\s+l.ex[eé]cution|juge.commissaire)\b',re.I)
 
 def candidates(text):
@@ -46,6 +61,8 @@ def main():
             except ValueError:j={}
         if not isinstance(j,dict):continue
         text=str(j.get('complementJugement') or '')
+        if est_mission_copropriete(text,j.get('nature','')):
+            continue
         for seg in candidates(text):
             # Contexte conservateur: extraction brute et revue humaine.
             key=' '.join(simple(seg).split())
