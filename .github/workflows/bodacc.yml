@@ -9,6 +9,7 @@ permissions:
 jobs:
   collecte:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
 
     steps:
       - name: Recuperer les fichiers
@@ -22,16 +23,16 @@ jobs:
       - name: Verifier le programme
         run: python -m py_compile recuperer_historique.py
 
-      - name: Recuperer janvier 2025
+      - name: Recuperer historique depuis 2025
         run: |
           python recuperer_historique.py \
             --debut 2025-01-01 \
-            --fin 2025-01-31
+            --fin 2026-12-27
 
-      - name: Conserver le fichier de test
+      - name: Conserver les donnees
         uses: actions/upload-artifact@v4
         with:
-          name: bodacc-janvier-2025
+          name: bodacc-historique-paca
           path: annonces_historique.json
           if-no-files-found: error
           retention-days: 30
