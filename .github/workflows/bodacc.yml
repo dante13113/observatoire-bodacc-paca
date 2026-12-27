@@ -24,6 +24,7 @@ jobs:
         run: |
           python -m py_compile recuperer_historique.py
           python -m py_compile analyse_bodacc_option_b.py
+          python -m py_compile extraire_designations_aj.py
 
       - name: Recuperer les annonces depuis 2025
         run: |
@@ -31,17 +32,24 @@ jobs:
             --debut 2025-01-01 \
             --fin 2026-12-27
 
-      - name: Analyser les annonces
+      - name: Analyser les procedures collectives
         run: |
           python analyse_bodacc_option_b.py \
             annonces_historique.json \
             --sortie resultats_bodacc
 
+      - name: Extraire les administrateurs judiciaires
+        run: |
+          python extraire_designations_aj.py \
+            annonces_historique.json
+
       - name: Conserver les resultats
         uses: actions/upload-artifact@v4
         with:
-          name: observatoire-bodacc-paca-resultats
+          name: observatoire-bodacc-analyse-complete
           path: |
             resultats_bodacc/
+            designations_candidates.csv
+            noms_a_normaliser.csv
           if-no-files-found: error
           retention-days: 30
