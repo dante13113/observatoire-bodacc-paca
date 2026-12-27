@@ -7,11 +7,11 @@ permissions:
   contents: read
 
 jobs:
-  analyse:
+  collecte:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Recuperer les fichiers du depot
+      - name: Recuperer les fichiers
         uses: actions/checkout@v4
 
       - name: Installer Python
@@ -19,8 +19,19 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Installer les dependances
-        run: pip install openpyxl
-
       - name: Verifier le programme
-        run: python -m py_compile analyse_bodacc.py
+        run: python -m py_compile recuperer_historique.py
+
+      - name: Recuperer janvier 2025
+        run: |
+          python recuperer_historique.py \
+            --debut 2025-01-01 \
+            --fin 2025-01-31
+
+      - name: Conserver le fichier de test
+        uses: actions/upload-artifact@v4
+        with:
+          name: bodacc-janvier-2025
+          path: annonces_historique.json
+          if-no-files-found: error
+          retention-days: 30
